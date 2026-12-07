@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vote Favoritmu</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700;800&family=Figtree:wght@400;600&display=swap">
+<style>
+  :root{
+    --bg:#eef1f6; --card:#ffffff; --ink:#141b2d; --muted:#5d6678;
+    --brand:#2440d6; --brand-ink:#ffffff; --bar:#dfe4f0; --ok:#12805c; --err:#b3261e;
+    --line:#d5dbe8;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#10131c; --card:#181d2a; --ink:#eef1f8; --muted:#9aa3b8; --brand:#7b92ff; --brand-ink:#0b1030; --bar:#262d41; --line:#2a3148; --ok:#4cd6a0; --err:#ff8a80; }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 Figtree,system-ui,sans-serif}
+  main{max-width:720px;margin:0 auto;padding:40px 20px 80px}
+  h1{font:800 clamp(2rem,6vw,3.2rem)/1.05 "Bricolage Grotesque",sans-serif;margin:0 0 8px;letter-spacing:-.02em}
+  .sub{color:var(--muted);margin:0 0 28px}
+  #notice{display:none;padding:12px 14px;border-radius:10px;margin-bottom:20px;border:1px solid var(--line);background:var(--card)}
+  .list{display:grid;gap:14px}
+  .c{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+  .top{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+  .name{font:700 1.3rem "Bricolage Grotesque",sans-serif}
+  .votes{font:700 1.3rem "Bricolage Grotesque",sans-serif;font-variant-numeric:tabular-nums}
+  .desc{color:var(--muted);margin:2px 0 12px}
+  .track{height:8px;background:var(--bar);border-radius:99px;overflow:hidden}
+  .fill{height:100%;background:var(--brand);width:0;transition:width .6s}
+  .buy{display:flex;gap:10px;align-items:center;margin-top:14px;flex-wrap:wrap}
+  .step{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+  .step button{width:40px;border:0;background:transparent;color:var(--ink);font-size:1.2rem;cursor:pointer}
+  .step input{width:56px;text-align:center;border:0;border-inline:1px solid var(--line);background:transparent;color:var(--ink);font:600 1rem Figtree}
+  .go{flex:1;min-width:180px;border:0;border-radius:10px;padding:11px 16px;background:var(--brand);color:var(--brand-ink);font:700 1rem Figtree;cursor:pointer}
+  .go:disabled{opacity:.6;cursor:wait}
+  button:focus-visible,input:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+  .err{color:var(--err);font-size:.9rem;margin-top:8px;min-height:1.2em}
+  footer{color:var(--muted);font-size:.85rem;margin-top:28px}
+</style>
+</head>
+<body>
+<main>
+  <h1>Vote favoritmu</h1>
+  <p class="sub" id="sub">Setiap vote Rp1.000. Bayar lewat QRIS, vote masuk otomatis setelah pembayaran terkonfirmasi.</p>
+  <div id="notice" role="status"></div>
+  <div class="list" id="list" aria-live="polite"></div>
+  <footer>Hasil diperbarui otomatis. Hanya pembayaran yang sudah lunas yang dihitung.</footer>
+</main>
+<script>
+const rp = n => 'Rp' + n.toLocaleString('id-ID');
+let cfg = null;
+
+async function load() {
+  const r = await fetch('/api/candidates'); cfg = await r.json();
+  document.getElementById('sub').textContent =
+    `Setiap vote ${rp(cfg.price)}. Bayar lewat QRIS, vote masuk otomatis setelah pembayaran terkonfirmasi.`;
+  render();
+}
+
+function render() {
+  const list = document.getElementById('list');
+  const max = Math.max(1, ...cfg.candidates.map(c => c.votes));
+  // update angka tanpa merusak input yang sedang diisi
+  if (list.children.length === cfg.candidates.length) {
+    cfg.candidates.forEach((c, i) => {
+      const el = list.children[i];
+      el.querySelector('.votes').textContent = c.votes.toLocaleString('id-ID');
+      el.querySelector('.fill').style.width = (c.votes / max * 100) + '%';
+    });
+    return;
+  }
+  list.innerHTML = '';
+  cfg.candidates.forEach(c => {
+    const el = document.createElement('article');
+    el.className = 'c';
+    el.innerHTML = `
+      <div class="top"><div class="name"></div><div class="votes">${c.votes.toLocaleString('id-ID')}</div></div>
+      <div class="desc"></div>
+      <div class="track"><div class="fill" style="width:${c.votes / max * 100}%"></div></div>
+      <div class="buy">
+        <div class="step">
+          <button type="button" aria-label="Kurangi">−</button>
+          <input type="number" min="1" max="${cfg.maxQty}" value="1" inputmode="numeric" aria-label="Jumlah vote">
+          <button type="button" aria-label="Tambah">+</button>
+        </div>
+        <button class="go" type="button"></button>
+      </div>
+      <div class="err" role="alert"></div>`;
+    el.querySelector('.name').textContent = c.name;
+    el.querySelector('.desc').textContent = c.desc || '';
+    const input = el.querySelector('input'), go = el.querySelector('.go'), err = el.querySelector('.err');
+    const qty = () => Math.min(cfg.maxQty, Math.max(1, parseInt(input.value) || 1));
+    const label = () => go.textContent = `Vote ${qty()}x · ${rp(qty() * cfg.price)}`;
+    const [minus, plus] = el.querySelectorAll('.step button');
+    minus.onclick = () => { input.value = Math.max(1, qty() - 1); label(); };
+    plus.onclick  = () => { input.value = Math.min(cfg.maxQty, qty() + 1); label(); };
+    input.oninput = label; label();
+    go.onclick = async () => {
+      go.disabled = true; err.textContent = '';
+      try {
+        const r = await fetch('/api/checkout', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ candidateId: c.id, qty: qty() })
+        });
+        const d = await r.json();
+        if (!r.ok) throw new Error(d.error || 'Gagal');
+        location.href = d.redirectUrl;
+      } catch (e) { err.textContent = e.message; go.disabled = false; }
+    };
+    list.appendChild(el);
+  });
+}
+
+// Halaman setelah bayar: ?order=VOTE-xxxx
+async function checkOrder() {
+  const id = new URLSearchParams(location.search).get('order');
+  if (!id) return;
+  const box = document.getElementById('notice'); box.style.display = 'block';
+  for (let i = 0; i < 20; i++) {
+    const r = await fetch('/api/order/' + id); if (!r.ok) break;
+    const o = await r.json();
+    if (o.status === 'paid') { box.textContent = `Pembayaran diterima. ${o.qty} vote sudah masuk.`; box.style.color = 'var(--ok)'; load(); return; }
+    if (o.status === 'failed') { box.textContent = 'Pembayaran gagal atau kedaluwarsa. Silakan coba lagi.'; box.style.color = 'var(--err)'; return; }
+    box.textContent = 'Menunggu konfirmasi pembayaran…';
+    await new Promise(r => setTimeout(r, 3000));
+  }
+}
+
+load(); checkOrder(); setInterval(load, 10000);
+</script>
+</body>
+</html>

@@ -1,0 +1,5 @@
+[
+  { "id": "a", "name": "Peserta A", "desc": "Deskripsi singkat peserta A" },
+  { "id": "b", "name": "Peserta B", "desc": "Deskripsi singkat peserta B" },
+  { "id": "c", "name": "Peserta C", "desc": "Deskripsi singkat peserta C" }
+]
