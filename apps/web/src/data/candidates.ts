@@ -1,13 +1,26 @@
-// Daftar kandidat contoh per kategori. Setiap kategori berisi 15 kandidat.
-// Ganti nama-nama ini dengan nominasi resmi sebelum voting dibuka.
-// Penyelenggara dapat mengedit daftar ini di file ini.
+// Daftar kandidat contoh per kategori.
+// Penyelenggara dapat mengisi foto dan profil singkat dari data nominasi resmi.
 
 type CategoryLike = { title: string };
 
-/** Fallback bila judul kategori tidak ditemukan di peta. */
-const FALLBACK = Array.from({ length: 15 }, (_, i) => `Kandidat ${String(i + 1).padStart(2, '0')}`);
+export type CandidateProfile = {
+	name: string;
+	team: string | null;
+	photo: string | null;
+	description: string | null;
+};
 
-export const candidatesByCategoryTitle: Record<string, string[]> = {
+/** Fallback bila judul kategori tidak ditemukan di peta. */
+const FALLBACK = Array.from({ length: 15 }, (_, i) => ({
+	name: `Kandidat ${String(i + 1).padStart(2, '0')}`,
+	team: null,
+	photo: null,
+	description: null,
+}));
+
+type CandidateEntry = string | CandidateProfile;
+
+const candidateEntriesByCategoryTitle: Record<string, CandidateEntry[]> = {
 	'Actor of the Year': [
 		'Faisal - Terminal 12', 'Arby - Maskot', 'Zaky - Keudu', 'Ardi - Besas',
 		'Yudeva - Bengsas X', 'Afghan - Instrument', 'Apenk - Nuansa', 'Rafi - Nuansa', 'Malik - Powerhouse',
@@ -57,7 +70,30 @@ export const candidatesByCategoryTitle: Record<string, string[]> = {
 	],
 };
 
+function toCandidateProfile(entry: CandidateEntry): CandidateProfile {
+	if (typeof entry !== 'string') {
+		return entry;
+	}
+
+	const label = entry;
+	const [name, ...teamParts] = label.split(' - ');
+
+	return {
+		name,
+		team: teamParts.length ? teamParts.join(' - ') : null,
+		photo: null,
+		description: null,
+	};
+}
+
+export const candidatesByCategoryTitle = Object.entries(candidateEntriesByCategoryTitle).reduce<
+	Record<string, CandidateProfile[]>
+>((profiles, [title, names]) => {
+	profiles[title] = names.map(toCandidateProfile);
+	return profiles;
+}, {});
+
 /** Daftar kandidat untuk sebuah produk kategori. */
-export function candidatesFor(product: CategoryLike): string[] {
+export function candidatesFor(product: CategoryLike): CandidateProfile[] {
 	return candidatesByCategoryTitle[product.title] ?? FALLBACK;
 }
