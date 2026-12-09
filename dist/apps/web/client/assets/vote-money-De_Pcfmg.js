@@ -1,0 +1,1 @@
+import{s as e}from"./arrow-up-right-BFztdGhc.js";function t(t,n){let r=e(t,n);if(n?.code?.toLowerCase()!==`idr`)return r;let i=r.match(/\d+(?:\.\d+)?/);return i?`Rp${new Intl.NumberFormat(`id-ID`,{maximumFractionDigits:2}).format(Number(i[0]))}`:r}export{t};
