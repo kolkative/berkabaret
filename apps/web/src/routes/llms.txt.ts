@@ -1,2 +1,0 @@
-import { getProducts } from '@/api/ecommerce-api';
-export async function loader(){const {products}=await getProducts({exclude_types:'subscription',limit:2000});return new Response('# Kabaret of the Year\n\nVoting berbayar Rp1.000 per suara. Minimum checkout Rp15.000. Kategori awal adalah contoh; suara direkap penyelenggara dari pesanan dibayar.\n\n## Kategori\n'+products.filter(p=>!p.seo.noindex).map(p=>`- [${p.title}](/product/${p.url_handle}): ${p.seo.description}`).join('\n'),{headers:{'Content-Type':'text/plain; charset=utf-8'}});}
